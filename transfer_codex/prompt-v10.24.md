@@ -10,6 +10,68 @@
 - 优先级照 skill 的 R02：安全硬约束 > 包内 `probe/README.md`、`probe/云端改代码指南.md` 与 `state/manifest.json` > 本开工语 > skill 的其他默认做法。认为某条规则明显不合理时先照做，在汇报第一行写「需要你决定：……（已照规则继续）」。
 - 路径前缀：`S=/data/zxyan/.claude/skills/multi-agent-orchestrator/scripts`。
 
+> **排队次序（总控窗 2026-12-26 23:58 重排；和下面“开工以前”第 2 条不一样的地方，以这一段为准）**
+>
+> 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（在跑） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.24-20261223`（**你**）。`v10.38-20261228`、`v10.36-20261229`、`v10.32-20261228` 这次不跑；`v10.38` 要是已经开跑了，就等它交回。
+> **八张卡空着不等于轮到你**：前一个包可能也在等，或者正在解压、装教师。轮没轮到，由下面第二段只读的等待来定：把它原样放到后台跑（可能要等十几到三十几个小时，别在对话里一轮一轮地等）。它每 10 分钟看一次，自己连看几次才下结论，退出时打印一行字。**只看那一行字，不看退出码：**
+>
+> 0. **贴进来先看一眼缺不缺东西**：跑下面第一段，只读，几秒钟。打印“都在”就不用管；有“缺：”开头的行，把整段输出原样告诉研究者一次，然后照样开始等，轮到你以前补上就行。看完再把第二段放到后台去等。
+> 1. **“可以开工”**：照“开工以前”第 2 条的 ①② 再看一眼，都对就往下做，第一次汇报里抄上这一行。② 里前一个包还在收尾，就再等，至多 1 小时。这一行说某个包“停在半路”或“没人开”的，不用再等它的 ②③。
+> 2. **“还没到”**：原样再起一次。这一行说前一个包“停着不动”的，先把这一行告诉研究者一次，再起。
+> 3. 等的时候不解压、不装环境、不搬结果、不起别的程序，也不碰别的包的目录、窗口和进程。
+> 4. 对话被压缩过、记不清前面是谁：回来重读这一段；找不到这一段了就不开工，报告研究者。
+
+```bash
+bash -s <<'EOF'
+R=/data/zxyan; ok=1   # 第一段：只看，不动任何东西
+see() { local w=$1 p s; shift; for p in "$@"; do s=${p##*@}; [ "$s" = "$p" ] && s=; p=$R/${p%@*}; [ -e "$p" ] && { [ -z "$s" ] || [ "$(stat -Lc %s "$p")" = "$s" ]; } && return; done; ok=0; echo "缺：$w"; }
+see '这个包的 zip（没传，或者没传完）' paper/opd/raw-zip/v10.24-20261223.zip@7144825
+see '底环境' paper/envs/envs/es-20261202-1/slime/bin/python
+see '底环境里的判分那一份' paper/envs/envs/es-20261202-1/eval/bin/python
+see '冻结批' opd-runtime/frozen/v10.4
+see '学生的起点' model/Qwen3-4B-torch_dist-es20261202-1
+echo "看完了：$([ $ok = 1 ] && echo 都在 || echo 有缺的)；/data 还空 $(df -BG --output=avail /data 2>/dev/null | tail -n 1 | tr -d ' ')"
+EOF
+```
+
+```bash
+bash -s <<'EOF'
+B=/data/zxyan/paper/opd; ME=v10.24-20261223; AHEAD="v10.33-20261223 v10.20.1-20261227 v10.37-20270104 v10.42-20261227"; BEHIND="v10.38-20261228"
+D=$B/Transfer2byd-unpacked/Transfer2byd
+back() {   # 交回了：打印时刻。到点强制交回（RETURNED-clock.json）的，满 1 小时才算
+  local r f t; r=$B/Transfer2me/Transfer2me-V$(echo "$1" | sed 's/^v//; s/-.*//')
+  for f in "$r/RETURNED.json" "$r/md/RETURNED.json"; do t=$(stat -c %Y "$f" 2>/dev/null) && { echo "$t"; return; }; done
+  for f in "$r/RETURNED-clock.json" "$r/md/RETURNED-clock.json"; do t=$(stat -c %Y "$f" 2>/dev/null) && [ $(($(date +%s) - t)) -ge 3600 ] && { echo "$t"; return; }; done
+}
+t0=$(date +%s); e0=0; ok=0
+while :; do
+  n=$(date +%s); busy=; last=0; none=; k=0
+  for x in $AHEAD $BEHIND; do t=$(back $x)
+    if [ -n "$t" ]; then [ "$t" -gt $last ] && last=$t; elif [ -e "$D-$x-unpacked" ]; then busy=$x; fi; done
+  for x in $AHEAD; do [ -z "$(back $x)" ] && [ ! -e "$D-$x-unpacked" ] && { none="$none $x"; k=$((k + 1)); }; done
+  for d in "$D"-*-unpacked; do x=${d#$D-}; x=${x%-unpacked}   # 队里没写、后来插进来、还在跑的包
+    case " $AHEAD $BEHIND $ME " in *" $x "*) continue;; esac
+    [ -e "$D-v10.33-20261223-unpacked" ] && [ "$d" -nt "$D-v10.33-20261223-unpacked" ] && [ -z "$(back $x)" ] && pgrep -f "[o]rchd.py daemon.*$x" >/dev/null && busy=$x; done
+  m=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null)
+  idle=0; [ "$(echo "$m" | grep -c '^ *[0-9]')" = 8 ] && [ "$(echo "$m" | awk '$1 >= 2048' | wc -l)" = 0 ] && idle=1
+  if [ -n "$busy" ]; then ok=0
+    if [ $idle = 1 ]; then [ $e0 = 0 ] && e0=$n
+      if [ $((n - e0)) -ge 10800 ]; then age=$((n - $(stat -c %Y "$D-$busy-unpacked" 2>/dev/null || echo $n)))
+        # 它的调度程序还活着就不抢：它到点会自己强制交回；开包满 24 小时还没交回，才不再等
+        if pgrep -f "[o]rchd.py daemon.*$busy" >/dev/null && [ $age -lt 86400 ]; then echo "还没到：$busy 停着不动，八张卡空满 3 小时，它的调度程序还活着"
+        else echo "可以开工：$busy 停在半路，八张卡空满 3 小时，没有交回"; fi; break; fi
+    else e0=0; fi
+  else e0=0; [ $last = 0 ] && last=$t0
+    w=$(pgrep -f "[p]robe_return.py|[s]tage.py out|tools/[s]tore" | wc -l)   # 前一个包还在打包、搬结果：至多等它 1 小时
+    if [ $idle = 1 ] && [ $((n - last)) -ge $((k * 14400)) ] && { [ $w = 0 ] || [ $((n - last)) -ge 3600 ]; }; then ok=$((ok + 1)); else ok=0; fi
+    [ $ok -ge $((k + 2)) ] && { echo "可以开工：前面的都交回了${none:+；没人开的不等了：$none}"; break; }
+  fi
+  [ $ok = 0 ] && [ $e0 = 0 ] && [ $((n - t0)) -ge 36000 ] && { echo "还没到：${busy:-前面的包} 还没交回${none:+，还没开的：$none}"; break; }
+  sleep 600
+done; date
+EOF
+```
+
 ## 开工以前：先做这一节，再看“零”
 
 研究者只把这份文字发给你一次，中间不会再补发别的，夜里也不在旁边。本文写明要停下等研究者的，照停；没写的自己定、接着做，别停下来问。
