@@ -10,7 +10,7 @@
 - 优先级照 skill 的 R02：安全硬约束 > 包内 `probe/README.md`、`probe/云端改代码指南.md` 与 `state/manifest.json` > 本开工语 > skill 的其他默认做法。认为某条规则明显不合理时先照做，在汇报第一行写「需要你决定：……（已照规则继续）」。
 - 路径前缀：`S=/data/zxyan/.claude/skills/multi-agent-orchestrator/scripts`。
 
-> **排队次序（总控窗 2026-12-26 10:33 加；和下面“开工以前”第 2 条不一样的地方，以这一段为准）**
+> **排队次序（总控窗 2026-12-26 15:54 加；和下面“开工以前”第 2 条不一样的地方，以这一段为准）**
 >
 > 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（在跑） → `v10.38-20261228` → `v10.20.1-20261227` → `v10.37-20270104` → `v10.36-20261229` → `v10.42-20261227`（**你**） → `v10.32-20261228`。
 > **八张卡空着不等于轮到你**：前一个包可能也在等，或者正在解压、装教师。轮没轮到，由下面第二段只读的等待来定：把它原样放到后台跑（可能要等十几到三十几个小时，别在对话里一轮一轮地等）。它每 10 分钟看一次，自己连看几次才下结论，退出时打印一行字。**只看那一行字，不看退出码：**
@@ -170,8 +170,10 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 235000
 
 ## 三、起 orchd、任务顺序、小修与两小时的钟
 
-- 照骨架第二节跑 `orchd.py init --td $TD --manifest $PKG/state/manifest.json --pkg $PKG --runtime $RT …`，`init` 后立刻登记 `mainguard`：
+- 照骨架第二节跑 `orchd.py init --td $TD --manifest $PKG/state/manifest.json --pkg $PKG --runtime $RT …`，`init` 后、起守护以前，先敲下面代码块的头两行，再登记 `mainguard`。头两行把正式回传的字数上限从 80 万放到 300 万：不敲，回传会悄悄少掉逐趟记录 `run-1/passes.tsv`，退出码照样是 0，回家就没有数可算。编排给每个任务另开一扇 tmux 窗，窗里只有会话的环境，所以要写进会话；在自己的窗口里 `export` 不管用：
   ```bash
+  tmux set-environment -t paper-v10-42 PROBE_FINAL_MAX_CHARS 3000000
+  tmux show-environment -t paper-v10-42 PROBE_FINAL_MAX_CHARS      # 应印 PROBE_FINAL_MAX_CHARS=3000000；印不出来就是会话 paper-v10-42 还没开：开好再敲这两行，然后才起守护
   NONCE=MG-$(date +%s)-$RANDOM; echo "主窗登记暗号 $NONCE"
   python3 -I $S/mainguard.py register --td $TD --nonce $NONCE --prompt $PKG/probe/主窗开工语.md
   python3 -I $S/mainguard.py status --td $TD
@@ -201,13 +203,13 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 235000
   2. 三个目录改名，什么都不删：
      ```bash
      R=$RT/results/probe-v10-42
-     eval "$(python3 -I -B $PKG/probe/scripts/common/cloud_paths.py env | grep '^export PROBE_RET_DIR=')"     # 从路径表重取：窗口里可能还留着别的包的
+     unset PROBE_RET_DIR; for i in 1 2 3 4 5 6; do eval "$(python3 -I -B $PKG/probe/scripts/common/cloud_paths.py env | grep '^export PROBE_RET_DIR=')"; [ "${PROBE_RET_DIR##*/}" = Transfer2me-V10.42 ] && break; unset PROBE_RET_DIR; sleep 20; done; : "${PROBE_RET_DIR:?路径表读不出来，什么都没改名：整段再跑一遍}"     # 从路径表重取：窗口里可能还留着别的包的
      n=1; while [ -e "$R.r$n" ] || [ -e "$PROBE_RET_DIR.r$n" ] || [ -e "$TD.r$n" ]; do n=$((n+1)); done; echo "旧的叫 .r$n"     # .r1 已经在就用 .r2，不许覆盖
      mv "$R" "$R.r$n"; mv "$PROBE_RET_DIR" "$PROBE_RET_DIR.r$n"; mv "$TD" "$TD.r$n"
      # 用 cloudfix.py 改过包里文件的，把改动的账带上；没改过的，这一行什么也不做
      [ ! -d "$R.r$n/_probe/cloudfix" ] || { mkdir -p "$R/_probe" && cp -a "$R.r$n/_probe/cloudfix" "$R/_probe/"; }
      ```
-  3. 从本节开头的 `orchd.py init` 做起；第二节的解压、进场不重做。钟从头算，还是两小时。
+  3. 从本节开头的 `orchd.py init` 做起（代码块头两行也重敲）；第二节的解压、进场不重做。钟从头算，还是两小时。
   4. 前面的回传（`….r1`）留着，两次都交；第二次开头记一行：上一次停在哪道门、为什么、修了什么。
 
 ## 四、存放与清理（`P-CLEAN` 排在正式回传之后，受最终锁保护）
@@ -218,10 +220,11 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 235000
 ## 五、正式回传、心跳与问题记录
 
 - **正式回传**：全部写到 `/data/zxyan/paper/opd/Transfer2me/Transfer2me-V10.42/`。**本包不设分段回传**：正式回传 `RF` 由 `P-RT` 打出（正常 1 到 2 份，至多 3 卷），`P-CLOCK` 在第 2 小时强制归卷当时已有材料，不作正式验收；七检、读回后才记正式完成。本包没有 `PURGE` 那一份。若打包时报“超限”，代码会先把各卷原样存进 `retained-RF`并指出最大的文件：把这条输出原样报给我，不要自己删字段重打。`RF` 以及任何 `Rfix` 打出时，把文件名和字数告诉我。回传按 `probe/RETURN-REQUIREMENTS.md` 与 `probe/probe.yaml` 的触发点执行；不另开回传窗或验收窗。
-- **回传要求写在包里**：回传清单是一张机器可读的表（必须交什么、来自哪里、怎样检查，`probe/RETURN-REQUIREMENTS.md`）。收尾时代码逐项自检，缺件在失败总览和 `MISSING.tsv` 里点名，照常回传，不要为补缺件改代码（回传程序自己崩了除外：那是小毛病，照第三节修，再把 `apply` 印出的命令敲一遍）。
+- **回传要求写在包里**：回传清单是一张机器可读的表（必须交什么、来自哪里、怎样检查，`probe/RETURN-REQUIREMENTS.md`）。收尾时代码逐项自检，缺件在失败总览和 `MISSING.tsv` 里点名，照常回传，不要为补缺件改代码（回传程序自己崩了除外：那是小毛病，照第三节修，再把 `apply` 印出的命令敲一遍；印的是 `probe_return.py` 的，前面加上 `PROBE_FINAL_MAX_CHARS=3000000 `）。
+- **`P-RT`、`P-CLEAN` 都完了，核一眼逐趟记录在不在**：`ls /data/zxyan/paper/opd/Transfer2me/Transfer2me-V10.42/raw/*/core--P-BENCH--bench--*--passes.tsv`。`bench` 跑过、这里却一个都没有，就是上面那两行没生效：跑 `PROBE_FINAL_MAX_CHARS=3000000 python3 -I -B $PKG/probe/scripts/common/probe_return.py build` 再打一份（文件名多 `-r2` 这样的尾巴，`RETURNED.json` 会改指它），几份都留着，告诉我以新的为准。
 - **`P-RT` 失败怎么办**：`P-RT` 一失败，`orchd` 当场报警、自动开修复窗，不用等第 2 小时。
 
-  - **退出码 1，`md/` 里没有卷**：回传程序自己崩了。看 `P-RT` 日志最后一段，照第三节用 `cloudfix.py` 修一次。20 分钟修不好就不修了，跑 `python3 -I -B $PKG/probe/scripts/common/probe_return.py build --forced`：它把手上的材料打成完整的卷（留 `RETURNED-clock.json`），当天交给我，说一句“这份是 forced”。
+  - **退出码 1，`md/` 里没有卷**：回传程序自己崩了。看 `P-RT` 日志最后一段，照第三节用 `cloudfix.py` 修一次。20 分钟修不好就不修了，跑 `PROBE_FINAL_MAX_CHARS=3000000 python3 -I -B $PKG/probe/scripts/common/probe_return.py build --forced`：它把手上的材料打成完整的卷（留 `RETURNED-clock.json`），当天交给我，说一句“这份是 forced”。
 - **5 分钟心跳与看板**：心跳每 5 分钟写 `$RT/results/probe-v10-42/_probe/heartbeat.json`。看板 `python3 -I $PKG/scripts/dash.py collect --td $TD &` 与 `python3 -I $PKG/scripts/dash.py serve --port 30390 &`，起不来记一行 `note` 即可。
 - **问题记录（六要素必带）**：遇到的每一个问题当场用 `python3 -I -B $PKG/probe/scripts/common/probe_run.py note --who <窗名> "位置=... | 现象=... | 首错原行=... | 处置=... | 结果=... | 建议=..."` 记一行；若 `notes.md` 超 30 行，`P-RT` 前浓缩重记在末尾。
 
