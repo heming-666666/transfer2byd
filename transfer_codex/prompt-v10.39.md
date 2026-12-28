@@ -10,9 +10,9 @@
 - 优先级照 skill 的 R02：安全硬约束 > 包内 `probe/README.md`、`probe/云端改代码指南.md` 与 `state/manifest.json` > 本开工语 > skill 的其他默认做法。认为某条规则明显不合理时先照做，在汇报第一行写「需要你决定：……（已照规则继续）」。
 - 路径前缀：`S=/data/zxyan/.claude/skills/multi-agent-orchestrator/scripts`。
 
-> **排队次序（总控窗 2026-12-27 15:55 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
+> **排队次序（总控窗 2026-12-28 01:22 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
 >
-> 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229` → `v10.32.1-20261228` → `v10.24-20261223` → `v10.25.1-20261226` → `v10.39-20270104`（**你**）。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。`v10.49-20261228`、`v10.50-20261229` 比别的晚一点才传上来，下面第二段等待已经给它们留了位子：到时候还没人开，就自动轮到后面的，不用问。
+> 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229` → `v10.24-20261223` → `v10.32.1-20261228` → `v10.39-20270104`（**你**） → `v10.36.1-20261229`。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。
 > **八张卡空着不等于轮到你**：前一个包可能也在等，或者正在解压、装教师。轮没轮到，由下面第二段等待来定（只读；轮到你的那一刻占一个位子，就是 `Transfer2byd-unpacked/.queue/` 里一个小目录，几个窗同时等到也只放一个，别删它）：把它原样放到后台跑（可能要等十几到三十几个小时，别在对话里一轮一轮地等）。它每 10 分钟看一次，自己连看几次才下结论，退出时打印一行字。**只看那一行字，不看退出码：**
 >
 > 0. **贴进来先看一眼缺不缺东西**：跑下面第一段，只读，几秒钟。打印“都在”就不用管；有“缺：”开头的行，把整段输出原样告诉研究者一次，然后照样开始等，轮到你以前补上就行。看完再把第二段放到后台去等。
@@ -36,7 +36,7 @@ EOF
 
 ```bash
 bash -s <<'EOF'
-B=/data/zxyan/paper/opd; ME=v10.39-20270104; AHEAD="v10.33-20261223 v10.20.1-20261227 v10.37-20270104 v10.42-20261227 v10.48-20261228 v10.49-20261228 v10.50-20261229 v10.32.1-20261228 v10.24-20261223 v10.25.1-20261226"; BEHIND="v10.38-20261228"
+B=/data/zxyan/paper/opd; ME=v10.39-20270104; AHEAD="v10.33-20261223 v10.20.1-20261227 v10.37-20270104 v10.42-20261227 v10.48-20261228 v10.49-20261228 v10.50-20261229 v10.24-20261223 v10.32.1-20261228"; BEHIND="v10.36.1-20261229 v10.38-20261228"
 D=$B/Transfer2byd-unpacked/Transfer2byd; Q=$B/Transfer2byd-unpacked/.queue; E=v10.32.1-20261228; S=v10.25.1-20261226   # S：六小时的短包，前面留了位子的还没传上来就由它垫
 back() {   # 交回了：打印时刻。到点强制交回的、开机没过只交得出诊断卷（名字带 incomplete）的，满 1 小时才算
   local r f t; r=$B/Transfer2me/Transfer2me-V$(echo "$1" | sed 's/^v//; s/-.*//')
@@ -263,6 +263,99 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 235000
   - **退出码 1，`md/` 里没有卷**：回传程序自己崩了。看 `P-RT` 日志最后一段，照第三节用 `cloudfix.py` 修一次。20 分钟修不好就不修了，跑 `python3 -I -B $PKG/probe/scripts/common/probe_return.py build --forced`：它绕开收尾时的判分重算，把手上的材料打成完整的卷（留 `RETURNED-clock.json`），当天交给我，说一句“这份是 forced”。
 - **5 分钟心跳与看板**：心跳每 5 分钟写 `$RT/results/probe-v10-39/_probe/heartbeat.json`（含门等待与计时进度的 `cell-<任务>-<格>` 已起状态；查当前在等什么，看这个文件、`_probe/hold-*.json` 和 `_probe/v1014-wait-*.json`）。看板 `python3 -I $PKG/scripts/dash.py collect --td $TD &` 与 `python3 -I $PKG/scripts/dash.py serve --port 30390 &`，起不来记一行 `note` 即可。
 - **问题记录（六要素必带）**：遇到的每一个问题当场用 `python3 -I -B $PKG/probe/scripts/common/probe_run.py note --who <窗名> "位置=... | 现象=... | 首错原行=... | 处置=... | 结果=... | 建议=..."` 记一行；若 `notes.md` 超 30 行，`P-RT` 前浓缩重记在末尾。
+
+- **顺手取一次教师的扫描记录（只读，约一分钟，不用显卡、不改包）**：正式回传打完，`P-CLEAN` 也跑完了，或者不用再等它了，跑一次；要赶在“搬走本包的结果”前面。`P-CLEAN` 正在跑就等它跑完。它从本包自己跑完的结果里取我们原版四格的一种小文件，共 4 件、约 1 MB，论文附录里“打分那一段时间去了哪里”要用。
+
+```bash
+(
+e='/data/zxyan/paper/tmp/v10.39-20270104/paths.env'; [ -e "$e" ] && . "$e"
+[ -n "$RT" ] && [ -n "$PKG" ] || { echo "STOP 没有 RT 和 PKG：先 source 第二节写出的 paths.env"; exit 0; }
+U=$(dirname "$RT"); N=$U/paper/tmp/v10.39-passes-$(date +%m%d%H%M%S)
+python3 -I -B - --results "$RT/results" --results "/mnt/icd-sys/$(basename "$U")/opd-runtime/results" --want v10.39:41-44 --files opd6-result.json --out "$N" <<'PY'
+"""Copies opd6-result.json and sweeps.jsonl of finished cells of \\sys itself, the attempt that counted, into a new folder. Reads the results only,
+follows no link out of them, always ends with exit code 0; the last line says how it went."""
+import argparse, hashlib, json, os, re, signal
+
+def read(top, *rel):                                             # None: not there, too large, or a link that leads out of the results folder
+    p, top = os.path.realpath(os.path.join(top, *rel)), os.path.realpath(top)
+    if not p.startswith(top + os.sep) or not os.path.isfile(p) or os.path.getsize(p) > 16 << 20: return None
+    with open(p, "rb") as f: return f.read()
+
+def doc(top, *rel):
+    try: d = json.loads(read(top, *rel) or b"{}")
+    except (OSError, ValueError): d = {}
+    return d if isinstance(d, dict) else {}
+
+def places(roots, pkg):                                          # the store tool puts a copy that differs from an older one into <name>.moved-<time>; that one is ours
+    name, out = "probe-" + pkg.replace(".", "-"), []
+    for n, r in enumerate(roots, 1):
+        try: have = os.listdir(r)
+        except OSError: continue
+        out += [("%d:%s" % (n, x), r, x) for x in sorted((h for h in have if h.startswith(name + ".moved-")), reverse=True) + [name] * (name in have)]
+    return out
+
+def attempt(at, cell):                                           # the package's own score file names it; otherwise the newest that ended well
+    for _, r, x in at:
+        for row in doc(r, x, "_probe", "RF-v1035.json").get("rows") or []:
+            if row.get("cid") == cell and row.get("run"): return row["run"]
+    good = []
+    for _, r, x in at:
+        p = os.path.join(r, x, "P-TIME", cell)
+        for run in os.listdir(p) if os.path.isdir(p) else ():
+            d = doc(r, x, "P-TIME", cell, run, "record.json")
+            if re.fullmatch(r"r\d+-a\d+", run) and d.get("status") == "ok" and d.get("exit") == 0: good.append(run)
+    return max(good, key=lambda s: [int(n) for n in re.findall(r"\d+", s)], default=None)
+
+def fetch(at, cell, run, leaf):                                  # the copy whose sha256 the cell itself wrote down; failing that, the first one, and it is said
+    rel, best = ("P-TIME", cell, run), None
+    own = next((v for _, r, x in at for v in [(doc(r, x, *rel, "v1035-validity.json").get("evidence") or {}).get(leaf)] if v), None)
+    for label, r, x in at:
+        try: b = read(r, x, *rel, leaf)
+        except OSError: b = None
+        if b:
+            h = hashlib.sha256(b).hexdigest()
+            if h == own: return b, h, label, "same"
+            best = best or (b, h, label, "differs" if own else "unknown")
+    return best
+
+def main(a):
+    out = os.path.realpath(a.out)
+    if os.path.exists(out) or any((out + os.sep).startswith(os.path.realpath(r) + os.sep) for r in a.results): return "STOP 输出目录已经有了，或者在结果目录里：换一个新的"
+    want = [re.fullmatch(r"(v[\d.]+):(\d+)-(\d+)", w).groups() for w in a.want]
+    todo, rows, end = [(p, "region-8k-y-b%d" % b, f) for p, lo, hi in want for b in range(int(lo), int(hi) + 1) for f in a.files.split(",")], {}, ""
+    signal.signal(signal.SIGALRM, signal.default_int_handler); signal.alarm(a.seconds)
+    try:
+        for p, cell, leaf in todo:
+            at = places(a.results, p); run = attempt(at, cell); got = run and fetch(at, cell, run, leaf)
+            if got:
+                os.makedirs(out, exist_ok=True)
+                with open(os.path.join(out, "P-TIME--%s--%s--%s" % (cell, run, leaf)), "wb") as f: f.write(got[0])
+                rows[p, cell, leaf] = (len(got[0]), *got[1:])
+    except KeyboardInterrupt: end = "；没取完就停了（满了 %d 秒，或者按了 Ctrl-C）" % a.seconds
+    signal.alarm(0)
+    if not rows: return "STOP 一件也没取到，没有东西可打包" + end
+    with open(os.path.join(out, "FETCHED.tsv"), "w", encoding="utf-8") as f:
+        f.write("package\tcell\tfile\tbytes\tsha256\troot\town_sha256\n" + "".join("\t".join(map(str, (*t, *rows.get(t, ("", "", "missing", ""))))) + "\n" for t in todo))
+    say = lambda ts: "、".join("%s 的 %s %s" % (p, c.split("-")[-1], f) for p, c, f in ts)
+    lack, odd = [t for t in todo if t not in rows], [t for t in rows if rows[t][3] != "same"]
+    if not (lack or odd or end): return "ALL WELL 要的 %d 件都取到了" % len(todo)
+    return "PARTLY 要 %d 件，取到 %d 件" % (len(todo), len(rows)) + ("；没有：" + say(lack) if lack else "") + ("；和那一格自己记的指纹对不上：" + say(odd) if odd else "") + end
+
+ap = argparse.ArgumentParser()
+for x in ("--results", "--want"): ap.add_argument(x, action="append", required=True)           # --want v10.35:8-11
+ap.add_argument("--files", default="opd6-result.json,sweeps.jsonl"); ap.add_argument("--out", required=True); ap.add_argument("--seconds", type=int, default=240)
+try: line = main(ap.parse_args())
+except (Exception, KeyboardInterrupt, SystemExit) as e: line = "STOP %s %s" % (type(e).__name__, str(e)[:160])
+print(re.sub(r"(/data/|icd-sys/)[^/\s'\"]+", r"\1<user>", line), flush=True)
+raise SystemExit(0)
+PY
+[ -s "$N/FETCHED.tsv" ] || exit 0
+nice -n 19 python3 -I -B "$PKG/probe/scripts/common/probe_return.py" supp --in "$N" --tag passes || echo "STOP 取到了，没打成包：把上面的原文写进回传说明"
+exit 0
+)
+```
+
+  看它印的那一行：`ALL WELL` 是都取到了；`PARTLY` 是缺几件，后面写着缺哪几件（第四块 b44 没开的话就会缺它，不是错），不补跑、不去找。这两种都会接着打包，再印一行“补充回传已打”。`STOP` 是没取到或者没打成：不修、不重跑，把那一行抄进回传说明，接着往下做。它自己满 4 分钟就停；满 5 分钟还没动静，按一次 Ctrl-C，不会坏东西，取到的照样写出来。文件在回传目录的 `md/` 里，名字以 `supp-passes-` 开头（一卷或两卷），和正式回传一起给研究者。
 
 ## 六、出场（正式回传生成并核验、`P-CLEAN` 也做完之后；用时不计入任何实验计时）
 
