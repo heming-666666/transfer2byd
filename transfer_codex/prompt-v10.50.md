@@ -10,7 +10,7 @@
 - 优先级照 skill 的 R02：安全硬约束 > 包内 `probe/README.md`、`probe/云端改代码指南.md` 与 `state/manifest.json` > 本开工语 > skill 的其他默认做法。认为某条规则明显不合理时先照做，在汇报第一行写「需要你决定：……（已照规则继续）」。
 - 路径前缀：`S=/data/zxyan/.claude/skills/multi-agent-orchestrator/scripts`。
 
-> **排队次序（总控窗 2026-12-28 02:02 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
+> **排队次序（总控窗 2026-12-28 05:27 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
 >
 > 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229`（**你**） → `v10.24-20261223` → `v10.32.1-20261228` → `v10.39-20270104` → `v10.36.1-20261229`。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。
 > **八张卡空着不等于轮到你**：前一个包可能也在等，或者正在解压、装教师。轮没轮到，由下面第二段等待来定（只读；轮到你的那一刻占一个位子，就是 `Transfer2byd-unpacked/.queue/` 里一个小目录，几个窗同时等到也只放一个，别删它）：把它原样放到后台跑（可能要等十几到三十几个小时，别在对话里一轮一轮地等）。它每 10 分钟看一次，自己连看几次才下结论，退出时打印一行字。**只看那一行字，不看退出码：**
@@ -275,7 +275,7 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 343000
 - **5 分钟心跳与看板**：心跳每 5 分钟写 `$RT/results/probe-v10-50/_probe/heartbeat.json`（含门等待与训练进度的 `cell-<任务>-<格>` 已起状态；查当前在等什么，看这个文件和 `_probe/hold-*.json`）。看板 `python3 -I $PKG/scripts/dash.py collect --td $TD &` 与 `python3 -I $PKG/scripts/dash.py serve --port 30390 &`，起不来记一行 `note` 即可。
 - **问题记录（六要素必带）**：遇到的每一个问题当场用 `python3 -I -B $PKG/probe/scripts/common/probe_run.py note --who <窗名> "位置=... | 现象=... | 首错原行=... | 处置=... | 结果=... | 建议=..."` 记一行；若 `notes.md` 超 30 行，`P-RT` 前浓缩重记在末尾。
 
-- **顺手取一次 3/3/2 的教师打分记录（只读，约一分钟，不用显卡、不改包）**：正式回传打完，`P-CLEAN` 也跑完了，或者不用再等它了，跑一次；要赶在“搬走本包的结果”前面。`P-CLEAN` 正在跑就等它跑完。它从 v10.17 跑完的四格里取每条回答送去打分、打完分的时刻，约 150 KB，论文图 2 还缺这一行；那四格已经清掉的话，改取本包 `st-s1` 的第 3 到 20 次更新。
+- **顺手取一次 3/3/2 的教师打分记录（只读，约一分钟，不用显卡、不改包）**：正式回传打完，`P-CLEAN` 也跑完了，或者不用再等它了，跑一次；要赶在“搬走本包的结果”前面。`P-CLEAN` 正在跑就等它跑完。它从 v10.17 跑完的四格里取每条回答送去打分、打完分的时刻，约 150 KB，论文图 2 还缺这一行；那四格已经清掉的话，改取本包 `st-s1` 的第 3 到 20 次更新。再从 v10.48 跑完的 `y2` 格里取一张卡的显存记录和各次更新的时刻两件，约 0.5 MB，给论文图 3。
 
 ```bash
 (
@@ -323,6 +323,27 @@ def cell(tops, task, name, lo, hi):                              # the run with 
             if got and (best is None or key > best[0]): best = (key, run, got, bad)
     return best
 
+def memory(roots, out):                                          # one GPU's memory over time in one timed cell of the complete version (v10.48), for the memory figure
+    for top in places(roots, "probe-v10-48"):
+        d = os.path.join(top, "P-TIME")
+        for name in sorted(x for x in (os.listdir(d) if os.path.isdir(d) else ()) if re.fullmatch(r"region-8k-y2-b\d+", x)):
+            for run in sorted((x for x in os.listdir(os.path.join(d, name)) if re.fullmatch(r"r\d+-a\d+", x)), reverse=True):
+                src = [os.path.join(d, name, run, f) for f in ("mem-sample.csv", "opd6-result.json")]
+                try:
+                    if any(not os.path.isfile(p) or os.path.getsize(p) > 3e7 or not os.path.realpath(p).startswith(os.path.realpath(top) + os.sep) for p in src): continue
+                    with open(src[1], encoding="utf-8") as f: text = f.read()
+                    if len(json.loads(text)["phase"]["per_step"]) < 5: continue
+                    with open(src[0], encoding="utf-8", errors="replace") as f:
+                        head = f.readline(); k = head.strip().split(",").index("gpu")
+                        rows = [ln for ln in f if ln.count(",") == head.count(",") and ln.split(",")[k] == "0"]
+                    if len(rows) < 100: continue
+                    to = os.path.join(out, "P-TIME--%s--%s--" % (name, run)); os.makedirs(out, exist_ok=True)
+                    with open(to + "mem-sample.csv", "w", encoding="utf-8") as f: f.writelines([head] + rows)
+                    with open(to + "opd6-result.json", "w", encoding="utf-8") as f: f.write(text)
+                    return "；显存曲线取到了 %s/%s，%d 行" % (name, run, len(rows))
+                except (OSError, ValueError, KeyError, TypeError): continue
+    return "；显存曲线没取到"
+
 def main(a):
     out = os.path.realpath(a.out)
     if os.path.exists(out) or any((out + os.sep).startswith(os.path.realpath(r) + os.sep) for r in a.results): return "STOP 输出目录已经有了，或者在结果目录里：换一个新的"
@@ -342,15 +363,18 @@ def main(a):
                     lines += ["%d\t%d\t%d\t%d\t%d\t%s" % (round((x[0]-t0)*100), round((x[1]-t0)*100), x[2]-x[3], x[3], i-low, "-" if x[4] is None else x[4]) for i, x in sorted(v.items())]
             if lines: break
     except KeyboardInterrupt: end = "；没取完就停了（满了 %d 秒，或者按了 Ctrl-C）" % a.seconds
-    signal.alarm(0)
-    if not lines: return "STOP 两处都没有逐条打分的记录，没有东西可打包" + end
-    os.makedirs(out)
+    try: mem = memory(a.results, out)
+    except KeyboardInterrupt: mem = "；显存曲线没取完"
+    signal.alarm(0); end += mem
+    if not lines:
+        if not os.path.isdir(out): return "STOP 两处都没有逐条打分的记录，没有东西可打包" + end
+    os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "pool-answers-332.tsv"), "w", encoding="ascii") as f:
         f.write("#one block per update: > cell and run, update, answers; # number of the first answer, earliest arrival (unix), teacher copy: listed\n"
                 "#then one line per answer: arrival, scored (both 1/100 s after the earliest arrival), prompt length, answer length, number minus the first, copy\n" + "\n".join(lines) + "\n")
     with open(os.path.join(out, "FETCHED.tsv"), "w", encoding="utf-8") as f:
         f.write("package\tcell\trun\tupdates\twhole_updates\tlines_left_out\n" + "".join("\t".join(map(str, r)) + "\n" for r in rows))
-    return ("ALL WELL" if full == need and not end else "PARTLY") + " 取自 %s：%d 次更新里 %d 次是整的 240 条" % (pkg, need, full) + end
+    return ("ALL WELL" if full == need and end == mem and "取到了" in mem else "PARTLY") + " 取自 %s：%d 次更新里 %d 次是整的 240 条" % (pkg, need, full) + end
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--results", action="append", required=True); ap.add_argument("--out", required=True); ap.add_argument("--seconds", type=int, default=240)
@@ -365,7 +389,7 @@ exit 0
 )
 ```
 
-  看它印的那一行：`ALL WELL` 是取全了；`PARTLY` 是有几次更新不整，不补跑、不去找。这两种都会接着打包，再印一行“补充回传已打”。`STOP` 是没取到或者没打成：不修、不重跑，把那一行抄进回传说明，接着往下做。它自己满 4 分钟就停；满 5 分钟还没动静，按一次 Ctrl-C，不会坏东西，取到的照样写出来。文件在回传目录的 `md/` 里，名字以 `supp-pool332-` 开头，和正式回传一起给研究者。
+  看它印的那一行：`ALL WELL` 是取全了；`PARTLY` 是有几次更新不整，或者显存曲线没取到，不补跑、不去找。这两种都会接着打包，再印一行“补充回传已打”。`STOP` 是没取到或者没打成：不修、不重跑，把那一行抄进回传说明，接着往下做。它自己满 4 分钟就停；满 5 分钟还没动静，按一次 Ctrl-C，不会坏东西，取到的照样写出来。文件在回传目录的 `md/` 里，名字以 `supp-pool332-` 开头，和正式回传一起给研究者。
 
 ## 六、出场（正式回传生成并核验、`P-CLEAN` 也做完之后；用时不计入任何实验计时）
 
