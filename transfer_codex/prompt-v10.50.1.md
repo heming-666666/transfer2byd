@@ -10,7 +10,7 @@
 - 优先级照 skill 的 R02：安全硬约束 > 包内 `probe/README.md`、`probe/云端改代码指南.md` 与 `state/manifest.json` > 本开工语 > skill 的其他默认做法。认为某条规则明显不合理时先照做，在汇报第一行写「需要你决定：……（已照规则继续）」。
 - 路径前缀：`S=/data/zxyan/.claude/skills/multi-agent-orchestrator/scripts`。
 
-> **排队次序（总控窗 2026-12-28 22:02 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
+> **排队次序（总控窗 2026-12-28 22:59 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
 >
 > 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229` → `v10.24-20261223` → `v10.49.1-20261229` → `v10.50.1-20261229`（**你**） → `v10.32.2-20261230` → `v10.39-20270104` → `v10.51-20261230`。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。
 > **八张卡空着不等于轮到你**：前一个包可能也在等，或者正在解压、装教师。轮没轮到，由下面第二段等待来定（只读；轮到你的那一刻占一个位子，就是 `Transfer2byd-unpacked/.queue/` 里一个小目录，几个窗同时等到也只放一个，别删它）：把它原样放到后台跑（可能要等十几到三十几个小时，别在对话里一轮一轮地等）。它每 10 分钟看一次，自己连看几次才下结论，退出时打印一行字。**只看那一行字，不看退出码：**
@@ -275,7 +275,7 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 347000
 - **5 分钟心跳与看板**：心跳每 5 分钟写 `$RT/results/probe-v10-50-1/_probe/heartbeat.json`（含门等待与训练进度的 `cell-<任务>-<格>` 已起状态；查当前在等什么，看这个文件和 `_probe/hold-*.json`）。看板 `python3 -I $PKG/scripts/dash.py collect --td $TD &` 与 `python3 -I $PKG/scripts/dash.py serve --port 30390 &`，起不来记一行 `note` 即可。
 - **问题记录（六要素必带）**：遇到的每一个问题当场用 `python3 -I -B $PKG/probe/scripts/common/probe_run.py note --who <窗名> "位置=... | 现象=... | 首错原行=... | 处置=... | 结果=... | 建议=..."` 记一行；若 `notes.md` 超 30 行，`P-RT` 前浓缩重记在末尾。
 
-- **顺手取一条显存曲线（只读，约一分钟，不用显卡、不改包）**：正式回传打完，`P-CLEAN` 也跑完了，或者不用再等它了，跑一次；要赶在“搬走本包的结果”前面。`P-CLEAN` 正在跑就等它跑完。它从 v10.48 跑完的 `y2` 格里取 0 号卡的显存记录，约 0.5 MB，论文图 3 用；那几格取不到，就取 v10.49.1 那条 `y-s1` 长跑开头的 50 分钟。
+- **顺手取一条显存曲线（只读，约一分钟，不用显卡、不改包）**：正式回传打完，`P-CLEAN` 也跑完了，或者不用再等它了，跑一次；要赶在“搬走本包的结果”前面。`P-CLEAN` 正在跑就等它跑完。它从 v10.48 跑完的 `y2` 格里取 0 号卡的显存记录，约 0.5 MB，论文图 3 用；那几格取不到，就取 v10.49.1 那条 `y-s1` 长跑开头的 50 分钟。再数两条长跑（v10.49.1 的 `y-s1`、本包的 `y-r1`）里教师每一趟读了多少词元，约 15 KB。
 
 ```bash
 (
@@ -284,10 +284,13 @@ e='/data/zxyan/paper/tmp/v10.50.1-20261229/paths.env'; [ -e "$e" ] && . "$e"
 U=$(dirname "$RT"); N=$U/paper/tmp/v10.50.1-mem48-$(date +%m%d%H%M%S)
 python3 -I -B - --results "$RT/results" --results "/mnt/icd-sys/$(basename "$U")/opd-runtime/results" --out "$N" <<'PY'
 """One GPU's memory over time in one cell of the complete version, for the paper's memory figure. Reads mem-sample.csv of the timed cells of v10.48; if none can be
-read, the first 3,000 s of the long run of v10.49.1. Changes nothing, ends with exit code 0. CANDIDATES.tsv says of every folder looked at what became of it."""
+read, the first 3,000 s of the long run of v10.49.1. PASSES.tsv: how many tokens every pass of the teacher held in the long runs of the complete version.
+Changes nothing, ends with exit code 0. CANDIDATES.tsv says of every folder looked at what became of it."""
 import argparse, json, os, re, signal
 
 WHERE = (("probe-v10-48", r"region-8k-y2-b\d+", None), ("probe-v10-49-1", r"y-s\d+", 3000.0))      # folder of the package, cell, seconds kept
+
+LONG = ("probe-v10-49-1", "probe-v10-50-1")
 
 def places(roots, name):                                         # the store tool puts a copy that differs from an older one into <name>.moved-<time>
     out = []
@@ -327,6 +330,18 @@ def one(top, d, keep):                                           # (header and t
     if len(rows) < 100: return None, "0 号卡只有 %d 行，全表 %d 行" % (len(rows), seen)
     return ([head] + rows, [{k: v for k, v in x.items() if k.startswith("t_")} for x in steps[:12]]), "取到 %d 行" % len(rows)
 
+def passes(d):                                                   # a line an update: the tokens of its passes, card by card (several passes of one card joined by +)
+    p = os.path.join(d, "lane-proof.jsonl")
+    if not os.path.isfile(p): return None, "没有 lane-proof.jsonl"
+    out = []
+    with open(p, encoding="utf-8", errors="replace") as f:
+        for ln in f:
+            try: x = json.loads(ln)
+            except ValueError: continue
+            if isinstance(x, dict) and x.get("kind") == "lanes" and isinstance(x.get("per_gpu"), dict):
+                out.append((x.get("step"), x.get("valid"), ",".join("%s:%s" % (g, "+".join(str(int(t["tokens"])) for t in v["worker_timings"])) for g, v in sorted(x["per_gpu"].items()))))
+    return (out, "取到 %d 次更新的趟" % len(out)) if out else (None, "lane-proof.jsonl 里没有一次更新")
+
 def main(a):
     out = os.path.realpath(a.out)
     if os.path.exists(out) or any((out + os.sep).startswith(os.path.realpath(r) + os.sep) for r in a.results): return "STOP 输出目录已经有了，或者在结果目录里：换一个新的"
@@ -351,10 +366,28 @@ def main(a):
                 if got: break
             if got: break
     except KeyboardInterrupt: log.append(("-", "-", "没看完就停了（满了 %d 秒，或者按了 Ctrl-C）" % a.seconds))
+    held, some = [], ""; signal.alarm(a.seconds)
+    try:
+        for pkg in LONG:
+            for shown, top, why in places(a.results, pkg):
+                if top is None: log.append((shown, "-", "趟：" + why)); continue
+                n = 0
+                for task, name, run, d in runs(top, r"y-[a-z0-9-]+"):
+                    if not task.startswith("P-LONG"): continue
+                    n += 1
+                    try: have, why = passes(d)
+                    except (OSError, ValueError, KeyError, TypeError) as e: have, why = None, "%s：%s" % (type(e).__name__, str(e)[:160])
+                    log.append((shown, "%s/%s/%s" % (task, name, run), "趟：" + why))
+                    held += [(pkg, name, run) + r for r in have or ()]
+                if not n: log.append((shown, "-", "趟：里面没有我们的长跑"))
+    except KeyboardInterrupt: log.append(("-", "-", "趟：没看完就停了"))
     signal.alarm(0); os.makedirs(out, exist_ok=True)
+    if held:
+        with open(os.path.join(out, "PASSES.tsv"), "w", encoding="utf-8") as f: f.write("package\tcell\trun\tupdate\tvalid\ttokens_by_card\n" + "".join("\t".join(map(str, r)) + "\n" for r in held))
+    some = "；长跑每趟的词元数取到 %d 次更新" % len(held) if held else "；长跑每趟的词元数没取到"
     with open(os.path.join(out, "CANDIDATES.tsv"), "w", encoding="utf-8") as f:
         f.write("folder\tcell\twhat_became_of_it\n" + "".join("\t".join(HIDE.sub(r"\1<user>", str(x)).replace("\t", " ").replace("\n", " ") for x in r) + "\n" for r in log))
-    return "ALL WELL 取自 " + got if got else "PARTLY 没取到，看过 %d 处，原因都写进了 CANDIDATES.tsv" % len(log)
+    return ("ALL WELL" if got and held else "PARTLY") + (" 取自 " + got if got else " 显存曲线没取到") + some + ("" if got and held else "；看过 %d 处，原因都写进了 CANDIDATES.tsv" % len(log))
 
 HIDE = re.compile(r"(/data/|icd-sys/)[^/\s'\"]+")
 ap = argparse.ArgumentParser()
@@ -370,7 +403,7 @@ exit 0
 )
 ```
 
-  看它印的那一行：`ALL WELL` 是取到了；`PARTLY` 是没取到，原因它自己写进了文件，不补跑、不去找。这两种都会接着打包，再印一行“补充回传已打”。`STOP` 是没跑成或者没打成包：不修、不重跑，把那一行抄进回传说明，接着往下做。它自己满 2 分钟就停；满 3 分钟还没动静，按一次 Ctrl-C，不会坏东西。文件在回传目录的 `md/` 里，名字以 `supp-mem48-` 开头，和正式回传一起给研究者。
+  看它印的那一行：`ALL WELL` 是两样都取到了；`PARTLY` 是有一样没取到，原因它自己写进了文件，不补跑、不去找。这两种都会接着打包，再印一行“补充回传已打”。`STOP` 是没跑成或者没打成包：不修、不重跑，把那一行抄进回传说明，接着往下做。它自己满 4 分钟就停；满 5 分钟还没动静，按一次 Ctrl-C，不会坏东西。文件在回传目录的 `md/` 里，名字以 `supp-mem48-` 开头，和正式回传一起给研究者。
 
 ## 六、出场（正式回传生成并核验、`P-CLEAN` 也做完之后；用时不计入任何实验计时）
 
