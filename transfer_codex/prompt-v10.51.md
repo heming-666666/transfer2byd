@@ -10,9 +10,9 @@
 - 优先级照 skill 的 R02：安全硬约束 > 包内 `probe/README.md`、`probe/云端改代码指南.md` 与 `state/manifest.json` > 本开工语 > skill 的其他默认做法。认为某条规则明显不合理时先照做，在汇报第一行写「需要你决定：……（已照规则继续）」。
 - 路径前缀：`S=/data/zxyan/.claude/skills/multi-agent-orchestrator/scripts`。
 
-> **排队次序（总控窗 2026-12-28 20:58 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
+> **排队次序（总控窗 2026-12-29 09:39 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
 >
-> 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229` → `v10.24-20261223` → `v10.49.1-20261229` → `v10.50.1-20261229` → `v10.32.2-20261230` → `v10.39-20270104` → `v10.51-20261230`（**你**）。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。
+> 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229` → `v10.24-20261223` → `v10.49.1-20261229` → `v10.50.1-20261229` → `v10.52-20270101` → `v10.32.2-20261230` → `v10.51-20261230`（**你**） → `v10.43.1-20270104`。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。
 > **八张卡空着不等于轮到你**：前一个包可能也在等，或者正在解压、装教师。轮没轮到，由下面第二段等待来定（只读；轮到你的那一刻占一个位子，就是 `Transfer2byd-unpacked/.queue/` 里一个小目录，几个窗同时等到也只放一个，别删它）：把它原样放到后台跑（可能要等十几到三十几个小时，别在对话里一轮一轮地等）。它每 10 分钟看一次，自己连看几次才下结论，退出时打印一行字。**只看那一行字，不看退出码：**
 >
 > 0. **贴进来先看一眼缺不缺东西**：跑下面第一段，只读，几秒钟。打印“都在”就不用管；有“缺：”开头的行，把整段输出原样告诉研究者一次，然后照样开始等，轮到你以前补上就行。看完再把第二段放到后台去等。
@@ -37,7 +37,7 @@ EOF
 
 ```bash
 bash -s <<'EOF'
-B=/data/zxyan/paper/opd; ME=v10.51-20261230; AHEAD="v10.33-20261223 v10.20.1-20261227 v10.37-20270104 v10.42-20261227 v10.48-20261228 v10.49-20261228 v10.50-20261229 v10.24-20261223 v10.49.1-20261229 v10.50.1-20261229 v10.32.2-20261230 v10.39-20270104"; BEHIND="v10.38-20261228"
+B=/data/zxyan/paper/opd; ME=v10.51-20261230; AHEAD="v10.33-20261223 v10.20.1-20261227 v10.37-20270104 v10.42-20261227 v10.48-20261228 v10.49-20261228 v10.50-20261229 v10.24-20261223 v10.49.1-20261229 v10.50.1-20261229 v10.52-20270101 v10.32.2-20261230"; BEHIND="v10.43.1-20270104 v10.38-20261228"
 D=$B/Transfer2byd-unpacked/Transfer2byd; Q=$B/Transfer2byd-unpacked/.queue; E=v10.32.1-20261228; S=v10.25.1-20261226   # S：六小时的短包，前面留了位子的还没传上来就由它垫
 back() {   # 交回了：打印时刻。到点强制交回的、开机没过只交得出诊断卷（名字带 incomplete）的，满 1 小时才算
   local r f t; r=$B/Transfer2me/Transfer2me-V$(echo "$1" | sed 's/^v//; s/-.*//')
@@ -273,6 +273,71 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 235000
 ## 五、正式回传、心跳与问题记录
 
 - **正式回传**：全部写到 `/data/zxyan/paper/opd/Transfer2me/Transfer2me-V10.51/`。**本包不设分段回传**：正式回传 `RF` 由 `P-RT` 打出（至多 7 卷，各卷合计不超过 100 万字；原文另限 800 万字，原文过 100 万字先由程序去掉可重算明细，受保护件一件不去），`P-CLOCK` 在第 17 小时（61,200 s）强制归卷当时已有材料（打卷时正好有一格跑完就会打不成，它隔 60 秒自己再试，至多三次，不用管），不作正式验收；七检、读回后才记正式完成。清理之后另有一小份 `PURGE`（不超过 3 万字），也要交给我。若打包时报“超限”，代码会先把各卷原样存进 `retained-RF`（或 `retained-PURGE`）并指出最大的文件：把这条输出原样报给我，不要自己删字段重打。`RF`、`PURGE` 以及任何 `Rfix` 打出时，把文件名和字数告诉我。回传按 `probe/RETURN-REQUIREMENTS.md` 与 `probe/probe.yaml` 的触发点执行；不另开回传窗或验收窗。
+- **多做一步：把打好的卷另存成 docx**（总控窗 12-29 11:02 加；研究者只能用 docx 取回传）。正式回传打完以后跑一次；后来又出了补件（`supp-*`）、`Rfix` 或 `PURGE`，再各跑一次，同名的会盖掉重写。它只读 `md/` 里已经打好的卷，一个字不改地另存到 `/data/zxyan/paper/opd/Transfer2me/docx/`，几秒钟 CPU，不用显卡；原卷留着不动。别处写的“严禁手工打包 docx/tar”说的是自己拼的包，这一步不算。跑完把 `docx/` 里属于本包的文件名列给研究者。它失败了不影响回传，把原文告诉研究者就行，不用修。
+
+```bash
+T=/data/zxyan/paper/opd/tools/docx; R=/data/zxyan/paper/opd/Transfer2me; mkdir -p "$T"
+echo "9e39a5b0f41f679d804765eed5a3d0b810e56d5cae2e4586665b744afd2d45d4  $T/ret_docx.py" | sha256sum -c --quiet 2>/dev/null || cat > "$T/ret_docx.py" <<'RET_DOCX_END'
+#!/usr/bin/env python3
+"""ret_docx.py：把打好的回传卷原样另存一份 docx（一行一段，一个字不改），给只能取 docx 的研究者用；同名再放一份 txt。
+用法：python3 -I ret_docx.py <放着回传 .md 的目录> <放 docx 的目录>
+只用标准库；原卷只读；写完逐份读回来和原卷比，不一样就不留那一份，退出码 1。"""
+import re, sys, zipfile
+from pathlib import Path
+from xml.sax.saxutils import escape, unescape
+
+X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+P, O = "http://schemas.openxmlformats.org/package/2006/", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+W, A = "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "application/vnd.openxmlformats-officedocument.wordprocessingml."
+PARTS = {
+    "[Content_Types].xml": f'{X}<Types xmlns="{P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        f'<Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="{A}document.main+xml"/>'
+        f'<Override PartName="/word/styles.xml" ContentType="{A}styles+xml"/></Types>',
+    "_rels/.rels": f'{X}<Relationships xmlns="{P}relationships"><Relationship Id="rId1" Type="{O}/officeDocument" Target="word/document.xml"/></Relationships>',
+    "word/_rels/document.xml.rels": f'{X}<Relationships xmlns="{P}relationships"><Relationship Id="rId1" Type="{O}/styles" Target="styles.xml"/></Relationships>',
+    "word/styles.xml": f'{X}<w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Consolas" w:eastAsia="SimSun" w:hAnsi="Consolas"/>'
+        '<w:noProof/><w:sz w:val="14"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>'}
+
+
+def para(line):
+    return '<w:p><w:r><w:t xml:space="preserve">' + escape(line).replace("\t", '</w:t><w:tab/><w:t xml:space="preserve">') + "</w:t></w:r></w:p>"
+
+
+def back(path):
+    x = zipfile.ZipFile(path).read("word/document.xml").decode("utf-8")
+    one = lambda p: "".join("\t" if q == "<w:tab/>" else unescape(re.sub(r"<[^>]+>", "", q)) for q in re.findall(r"<w:t [^>]*>[^<]*</w:t>|<w:tab/>", p))
+    return "\n".join(one(p) for p in re.findall(r"<w:p>.*?</w:p>", x))
+
+
+def main(src, dst):
+    src, dst, bad = Path(src), Path(dst), 0
+    vols = sorted(p for p in src.glob("*.md") if p.is_file() and p.name != "README.md")
+    if not vols:
+        raise SystemExit(f"没有回传卷：{src}")
+    dst.mkdir(parents=True, exist_ok=True)
+    for v in vols:
+        t, out = v.read_bytes().decode("utf-8"), dst / (v.stem + ".docx")
+        (dst / (v.stem + ".txt")).write_bytes(t.encode("utf-8"))
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, body in PARTS.items():
+                z.writestr(name, body)
+            z.writestr("word/document.xml", f'{X}<w:document xmlns:w="{W}"><w:body>' + "".join(map(para, t.split("\n"))) + "<w:sectPr/></w:body></w:document>")
+        ok = not re.search(r"[\x00-\x08\x0b-\x1f\ufffe\uffff]", t) and back(out) == t
+        bad += not ok
+        print("OK  " if ok else "不一样，删掉：", out.name, len(t), "字")
+        if not ok:
+            out.unlink()
+    print(f"共 {len(vols)} 份，在 {dst}；docx 能直接下载就取 docx，只能复制就打开同名的 txt 全选复制")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(*sys.argv[1:3]))
+RET_DOCX_END
+if echo "9e39a5b0f41f679d804765eed5a3d0b810e56d5cae2e4586665b744afd2d45d4  $T/ret_docx.py" | sha256sum -c; then python3 -I "$T/ret_docx.py" "$R/Transfer2me-V10.51/md" "$R/docx"
+else echo "STOP 小工具抄坏了，没有跑；把这一行告诉研究者"; fi
+```
+
 - **回传要求写在包里**：回传清单是一张机器可读的表（必须交什么、来自哪里、怎样检查，`probe/RETURN-REQUIREMENTS.md`）。收尾时代码逐项自检，缺件在失败总览和 `MISSING.tsv` 里点名（每次都有三行全局缺件 transfer/entry、transfer/exit、operations/operator，不是故障，不用查），照常回传，不要为补缺件改代码（回传程序自己崩了除外：那是小毛病，照第三节修，再把 `apply` 印出的命令敲一遍）。
 - **`P-RT` 失败怎么办**：`P-RT` 一失败，`orchd` 当场报警、自动开修复窗，不用等第 17 小时。先看它的退出码和 `md/`：
 
