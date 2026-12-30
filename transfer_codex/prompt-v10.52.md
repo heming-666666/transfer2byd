@@ -10,9 +10,9 @@
 - 优先级照 skill 的 R02：安全硬约束 > 包内 `probe/README.md`、`probe/云端改代码指南.md` 与 `state/manifest.json` > 本开工语 > skill 的其他默认做法。认为某条规则明显不合理时先照做，在汇报第一行写「需要你决定：……（已照规则继续）」。
 - 路径前缀：`S=/data/zxyan/.claude/skills/multi-agent-orchestrator/scripts`。
 
-> **排队次序（总控窗 2026-12-30 00:04 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
+> **排队次序（总控窗 2026-12-30 06:07 重排；和下面“开工以前”第 2 条、第二节开头“上一个包收了尾，才动手”不一样的地方，以这一段为准）**
 >
-> 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229` → `v10.24-20261223` → `v10.49.1-20261229` → `v10.50.1-20261229` → `v10.52-20270101`（**你**） → `v10.49.2-20261231` → `v10.43.2-20270104` → `v10.32.2-20261230` → `v10.51-20261230` → `v10.54-20270102` → `v10.53-20270106`。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。
+> 研究者一次贴了几个包，让它们一个接一个跑：`v10.33-20261223`（已交回） → `v10.20.1-20261227` → `v10.37-20270104` → `v10.42-20261227` → `v10.48-20261228` → `v10.49-20261228` → `v10.50-20261229` → `v10.24-20261223` → `v10.49.1-20261229` → `v10.50.1-20261229` → `v10.49.2-20261231` → `v10.43.2-20270104` → `v10.52-20270101`（**你**） → `v10.32.2-20261230` → `v10.51-20261230` → `v10.54-20270102` → `v10.53-20270106`。`v10.33-20261223` 和 `v10.38-20261228` 早就跑完交回了，不用等它们。
 > **八张卡空着不等于轮到你**：前一个包可能也在等，或者正在解压、装教师。轮没轮到，由下面第二段等待来定（只读；轮到你的那一刻占一个位子，就是 `Transfer2byd-unpacked/.queue/` 里一个小目录，几个窗同时等到也只放一个，别删它）：把它原样放到后台跑（可能要等十几到三十几个小时，别在对话里一轮一轮地等）。它每 10 分钟看一次，自己连看几次才下结论，退出时打印一行字。**只看那一行字，不看退出码：**
 >
 > 0. **贴进来先看一眼缺不缺东西**：跑下面第一段，只读，几秒钟。打印“都在”就不用管；有“缺：”开头的行，把整段输出原样告诉研究者一次，然后照样开始等，轮到你以前补上就行。看完再把第二段放到后台去等。
@@ -36,7 +36,7 @@ EOF
 
 ```bash
 bash -s <<'EOF'
-B=/data/zxyan/paper/opd; ME=v10.52-20270101; AHEAD="v10.33-20261223 v10.20.1-20261227 v10.37-20270104 v10.42-20261227 v10.48-20261228 v10.49-20261228 v10.50-20261229 v10.24-20261223 v10.49.1-20261229 v10.50.1-20261229"; BEHIND="v10.49.2-20261231 v10.43.2-20270104 v10.32.2-20261230 v10.51-20261230 v10.54-20270102 v10.53-20270106 v10.38-20261228"
+B=/data/zxyan/paper/opd; ME=v10.52-20270101; AHEAD="v10.33-20261223 v10.20.1-20261227 v10.37-20270104 v10.42-20261227 v10.48-20261228 v10.49-20261228 v10.50-20261229 v10.24-20261223 v10.49.1-20261229 v10.50.1-20261229 v10.49.2-20261231 v10.43.2-20270104"; BEHIND="v10.32.2-20261230 v10.51-20261230 v10.54-20270102 v10.53-20270106 v10.38-20261228"
 D=$B/Transfer2byd-unpacked/Transfer2byd; Q=$B/Transfer2byd-unpacked/.queue; E=v10.32.1-20261228; S=v10.25.1-20261226   # S：六小时的短包，前面留了位子的还没传上来就由它垫
 back() {   # 交回了：打印时刻。到点强制交回的、开机没过只交得出诊断卷（名字带 incomplete）的，满 1 小时才算
   local r f t; r=$B/Transfer2me/Transfer2me-V$(echo "$1" | sed 's/^v//; s/-.*//')
@@ -271,102 +271,6 @@ df -B1 --output=avail /data | tail -1      # 起 orchd 之前量：至少 235000
 ## 五、正式回传、心跳与问题记录
 
 - **正式回传**：全部写到 `/data/zxyan/paper/opd/Transfer2me/Transfer2me-V10.52/`。**本包不设分段回传**：正式回传 `RF` 由 `P-RT` 打出（至多 7 卷，各卷合计不超过 100 万字；原文另限 800 万字，原文过 100 万字先由程序去掉可重算明细，受保护件一件不去），`P-CLOCK` 在第 17 小时（61,200 s）强制归卷当时已有材料（打卷时正好有一格跑完就会打不成，它隔 60 秒自己再试，至多三次，不用管），不作正式验收；七检、读回后才记正式完成。清理之后另有一小份 `PURGE`（不超过 3 万字），也要交给我。若打包时报“超限”，代码会先把各卷原样存进 `retained-RF`（或 `retained-PURGE`）并指出最大的文件：把这条输出原样报给我，不要自己删字段重打。`RF`、`PURGE` 以及任何 `Rfix` 打出时，把文件名和字数告诉我。回传按 `probe/RETURN-REQUIREMENTS.md` 与 `probe/probe.yaml` 的触发点执行；不另开回传窗或验收窗。
-- **取一次“每条回答归哪份教师打分”（只读，约一分钟，不用显卡、不改包）**（总控窗 12-30 00:04 加）：正式回传打完，`P-CLEAN` 也跑完了，或者不用再等它了，跑一次；`P-CLEAN` 正在跑就等它跑完。要赶在第六节“搬走本包的结果”前面。它从 6+2、4+4 那六个计时格的 `reward.jsonl` 里取每条回答送去打分、打完分的时刻，和打它的是第几份教师，打成一小卷。正式回传只带每份的合计，论文附录有一张表要靠它。
-
-```bash
-(
-e='/data/zxyan/paper/tmp/v10.52-20270101/paths.env'; [ -e "$e" ] && . "$e"
-[ -n "$RT" ] && [ -n "$PKG" ] || { echo "STOP 没有 RT 和 PKG：先 source 第二节写出的 paths.env"; exit 0; }
-U=$(dirname "$RT"); N=$U/paper/tmp/v10.52-pool52-$(date +%m%d%H%M%S)
-python3 -I -B - --results "$RT/results" --results "/mnt/icd-sys/$(basename "$U")/opd-runtime/results" --out "$N" <<'PY'
-"""Which teacher copy scored each answer of the two splits of v10.52 (6+2 with two copies, 4+4 with four), and when: one small table, in the form of v10.17's pool-answers.tsv.
-Reads reward.jsonl of the six timed cells. Changes nothing, ends with exit code 0; the last line says how it went."""
-import argparse, json, math, os, re, signal
-
-def places(roots, name):                                         # the store tool puts a copy that differs from an older one into <name>.moved-<time>
-    out = []
-    for r in roots:
-        try: have = os.listdir(r)
-        except OSError: continue
-        out += [os.path.join(r, x) for x in [name] * (name in have) + sorted((h for h in have if h.startswith(name + ".moved-")), reverse=True)]
-    return out
-
-real = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
-whole = lambda v: isinstance(v, int) and not isinstance(v, bool)
-
-def answers(path, lo, hi):                                       # {update: {answer: (sent, scored, all tokens, answer tokens, teacher copy)}}, lines left out
-    out, bad = {}, 0
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for ln in f:
-            try: r = json.loads(ln)
-            except ValueError: bad += bool(ln.strip()); continue
-            if not isinstance(r, dict) or r.get("ev") == "start" or r.get("teacher") in ("retry", "error", "step_end"): continue
-            a, b, n, m, i, s = (r.get(k) for k in ("t_req", "t_done", "tokens", "response_length", "index", "step"))
-            if not (real(a) and real(b) and b >= a > 0 and whole(n) and whole(m) and n >= m >= 0 and whole(i) and whole(s)): bad += 1; continue
-            if lo <= s < hi: out.setdefault(s, {})[i] = (a, b, n, m, r.get("replica") if whole(r.get("replica")) else None)
-    return out, bad
-
-def cell(tops, task, name, lo, hi):                              # every run with a whole update, best first: most whole updates, of equals the newest one
-    runs = {}
-    for top in tops:
-        d = os.path.join(top, task, name)
-        for run in os.listdir(d) if os.path.isdir(d) else ():
-            p = os.path.join(d, run, "reward.jsonl")
-            if not re.fullmatch(r"r\d+-a\d+", run) or not os.path.isfile(p) or not os.path.realpath(p).startswith(os.path.realpath(top) + os.sep): continue
-            try: got, bad = answers(p, lo, hi)
-            except OSError: continue
-            key = (sum(len(v) == 240 for v in got.values()), [int(n) for n in re.findall(r"\d+", run)])
-            if key[0] and (run not in runs or key > runs[run][0]): runs[run] = (key, run, got, bad)
-    return sorted(runs.values(), key=lambda x: x[0], reverse=True)
-
-def main(a):
-    out = os.path.realpath(a.out)
-    if os.path.exists(out) or any((out + os.sep).startswith(os.path.realpath(r) + os.sep) for r in a.results): return "STOP 输出目录已经有了，或者在结果目录里：换一个新的"
-    signal.signal(signal.SIGALRM, signal.default_int_handler); signal.alarm(a.seconds)
-    plans = [("v10.52", "probe-v10-52", [("P-TIME", "region-8k-%s-b%d" % (arm, b), 2, 10) for arm in ("c62", "c44") for b in (57, 58, 59)], 48)]
-    lines, rows, end, full, need, pkg = [], [], "", 0, 0, ""
-    try:
-        for pkg, folder, cells, need in plans:
-            tops = places(a.results, folder)
-            for task, name, lo, hi in cells:
-                found = cell(tops, task, name, lo, hi)
-                if not found: rows.append((pkg, name, "missing", 0, 0, 0)); continue
-                full += found[0][0][0]
-                for (ok, _), run, d, bad in found:               # a repeated cell brings every run, the paper program takes the one that counted
-                    rows.append((pkg, name, run, len(d), ok, bad))
-                    for s in sorted(d):
-                        v = d[s]; t0, low = min(x[0] for x in v.values()), min(v)
-                        lines += [">%s/%s/%s\t%d\t%d" % (task, name, run, s, len(v)), "#%d\t%.4f\tlisted" % (low, t0)]
-                        lines += ["%d\t%d\t%d\t%d\t%d\t%s" % (round((x[0]-t0)*100), round((x[1]-t0)*100), x[2]-x[3], x[3], i-low, "-" if x[4] is None else x[4]) for i, x in sorted(v.items())]
-            if lines: break
-    except KeyboardInterrupt: end = "；没取完就停了（满了 %d 秒，或者按了 Ctrl-C）" % a.seconds
-    signal.alarm(0)
-    if not lines:
-        if not os.path.isdir(out): return "STOP 没有逐条打分的记录，没有东西可打包" + end
-    os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, "pool-answers-52.tsv"), "w", encoding="ascii") as f:
-        f.write("#one block per update: > cell and run, update, answers; # number of the first answer, earliest arrival (unix), teacher copy: listed\n"
-                "#then one line per answer: arrival, scored (both 1/100 s after the earliest arrival), prompt length, answer length, number minus the first, copy\n" + "\n".join(lines) + "\n")
-    with open(os.path.join(out, "FETCHED.tsv"), "w", encoding="utf-8") as f:
-        f.write("package\tcell\trun\tupdates\twhole_updates\tlines_left_out\n" + "".join("\t".join(map(str, r)) + "\n" for r in rows))
-    return ("ALL WELL" if full == need and not end else "PARTLY") + " 取自 %s：%d 次更新里 %d 次是整的 240 条" % (pkg, need, full) + end
-
-ap = argparse.ArgumentParser()
-ap.add_argument("--results", action="append", required=True); ap.add_argument("--out", required=True); ap.add_argument("--seconds", type=int, default=240)
-try: line = main(ap.parse_args())
-except (Exception, KeyboardInterrupt, SystemExit) as e: line = "STOP %s %s" % (type(e).__name__, str(e)[:160])
-print(re.sub(r"(/data/|icd-sys/)[^/\s'\"]+", r"\1<user>", line), flush=True)
-raise SystemExit(0)
-PY
-[ -s "$N/FETCHED.tsv" ] || exit 0
-nice -n 19 python3 -I -B "$PKG/probe/scripts/common/probe_return.py" supp --in "$N" --tag pool52 || echo "STOP 取到了，没打成包：把上面的原文写进回传说明"
-exit 0
-)
-```
-
-  看它印的那一行：`ALL WELL` 是取全了；`PARTLY` 是有几次更新不整，不补跑、不去找。这两种都会接着打包，再印一行“补充回传已打”。`STOP` 是没取到或者没打成：不修、不重跑，把那一行抄进回传说明，接着往下做。它自己满 4 分钟就停；满 5 分钟还没动静，按一次 Ctrl-C，不会坏东西，取到的照样写出来。文件在回传目录的 `md/` 里，名字以 `supp-pool52-` 开头，和正式回传一起给研究者。
-
-- **回传格式照原来的**（研究者 12-29 定）：正式回传、补件（`supp-*`）、搬运记录都只交包自己打的 markdown 卷，就是 `md/` 里的 `.md`，分块、分多卷。不另存 docx、txt 或别的格式，不合并，不改名，不手工拼包；研究者自己从 `md/` 把每一卷取走。以前要是贴过一段“把回传卷另存成 docx”，作废。
 - **回传要求写在包里**：回传清单是一张机器可读的表（必须交什么、来自哪里、怎样检查，`probe/RETURN-REQUIREMENTS.md`）。收尾时代码逐项自检，缺件在失败总览和 `MISSING.tsv` 里点名（每次都有三行全局缺件 transfer/entry、transfer/exit、operations/operator，不是故障，不用查），照常回传，不要为补缺件改代码（回传程序自己崩了除外：那是小毛病，照第三节修，再把 `apply` 印出的命令敲一遍）。
 - **`P-RT` 失败怎么办**：`P-RT` 一失败，`orchd` 当场报警、自动开修复窗，不用等第 17 小时。先看它的退出码和 `md/`：
 
@@ -380,7 +284,7 @@ exit 0
 - 前提：第二节第 0 步的首次上云检查（`probe/stage/FIRST-TRIP.md`）已通过；**没通过就不做出场**，结果留在 `/data/` 下原处，并在回传说明里写一句“首次上云检查未通过，结果未迁到对象存储，留在本地”。本账号还有别的实验在写 `/data/` 时也先不做。
 - 只跑下面三条：`plan-out`、`out`（都带本轮结果目录的 `--only`；本包不晋升学生，没有模型目录要迁），最后 `clean-inputs` 只预览（本版工具不执行删除，`--yes` 会被拒绝；要腾空间把预览清单报给我）。**主窗不跑 `clean-outputs`**——它只由研究者在确认上传队列已空、过了最短等待之后手动跑（`probe/stage/README.md`）。
 - `out` 退出码 3（本轮范围迁完但有未决件）：把未决清单写进回传说明，不重试；其他非 0：停，原样报给我。`out` 的回读只说明当时读得到，不证明对象已持久化，所以 `/data` 上那一份不当场删。
-- **搬走本包的结果**（研究者 2026-12-22 定）：`out` 通过之后（第五节那份补充卷 `supp-pool52-*` 也先打完），看 `/data/zxyan/paper/opd/tools/store/README.md` 在不在。在：照它“跑完一个包以后”那一节做，只给本包的结果目录；它要求离 `out` 至少 30 分钟，搬之前两边重新逐件核对，有一件对不上就一件不删。下一个包已经等着开工就不等，由下一个主窗换包时搬。不在：结果留在原处，在回传说明里写一句“存储工具还没装，结果已拷到对象存储，`/data` 上那一份没删”。
+- **搬走本包的结果**（研究者 2026-12-22 定）：`out` 通过之后（本包平常没有补充卷；真打过的，也先打完），看 `/data/zxyan/paper/opd/tools/store/README.md` 在不在。在：照它“跑完一个包以后”那一节做，只给本包的结果目录；它要求离 `out` 至少 30 分钟，搬之前两边重新逐件核对，有一件对不上就一件不删。下一个包已经等着开工就不等，由下一个主窗换包时搬。不在：结果留在原处，在回传说明里写一句“存储工具还没装，结果已拷到对象存储，`/data` 上那一份没删”。
 
 ```bash
 STAGE_RECEIPTS=${U%/*}/stage-receipts/v10.52-20270101   # 与第 0 步同一个回执目录（U 见第二节）
